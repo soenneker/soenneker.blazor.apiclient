@@ -48,7 +48,7 @@
     <ItemGroup>
         <PackageReference Include="Soenneker.Blazor.LogJson" Version="11.0.2053" />
         <PackageReference Include="Soenneker.Blazor.Utils.Session" Version="11.0.2917" />
-        <PackageReference Include="Soenneker.Extensions.Object" Version="11.0.4519" />
+        <PackageReference Include="Soenneker.Extensions.Object" Version="11.0.4520" />
         <PackageReference Include="Soenneker.Utils.HttpClientCache" Version="11.0.2220" />
     </ItemGroup>
 </Project>
