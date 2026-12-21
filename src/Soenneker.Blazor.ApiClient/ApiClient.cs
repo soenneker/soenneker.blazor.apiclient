@@ -157,7 +157,7 @@ public sealed class ApiClient : IApiClient
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(options);
-        ValidateRequestUri(options.Uri, allowAnonymous: false);
+        Uri? absoluteUri = ValidateRequestUri(options.Uri, allowAnonymous: false);
 
         HttpClient client = await GetClient(allowAnonymous: false, cancellationToken).ConfigureAwait(false);
 
@@ -183,7 +183,7 @@ public sealed class ApiClient : IApiClient
                                  .ConfigureAwait(false);
         }
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, options.Uri);
+        using var request = new HttpRequestMessage(HttpMethod.Post, absoluteUri ?? new Uri(options.Uri, UriKind.RelativeOrAbsolute));
         request.Content = content;
 
         request.Headers.Authorization = await GetAuthHeader(cancellationToken).ConfigureAwait(false);
@@ -195,7 +195,7 @@ public sealed class ApiClient : IApiClient
     private async ValueTask<HttpResponseMessage> SendCore(HttpMethod method, string uri, object? body,
         bool allowAnonymous, bool logRequest, bool logResponse, CancellationToken cancellationToken)
     {
-        ValidateRequestUri(uri, allowAnonymous);
+        Uri? absoluteUri = ValidateRequestUri(uri, allowAnonymous);
 
         HttpClient client = await GetClient(allowAnonymous, cancellationToken).ConfigureAwait(false);
 
@@ -214,7 +214,7 @@ public sealed class ApiClient : IApiClient
             ? HttpCompletionOption.ResponseContentRead
             : HttpCompletionOption.ResponseHeadersRead;
 
-        using var request = new HttpRequestMessage(method, uri);
+        using var request = new HttpRequestMessage(method, absoluteUri ?? new Uri(uri, UriKind.RelativeOrAbsolute));
 
         if (content is not null)
             request.Content = content;
@@ -270,13 +270,13 @@ public sealed class ApiClient : IApiClient
         return uri[0] == '/' ? string.Concat(_baseAddressTrimmed, uri) : string.Concat(_baseAddressTrimmed, "/", uri);
     }
 
-    private void ValidateRequestUri(string uri, bool allowAnonymous)
+    private Uri? ValidateRequestUri(string uri, bool allowAnonymous)
     {
         EnsureInitialized();
         ArgumentException.ThrowIfNullOrWhiteSpace(uri);
 
         if (allowAnonymous || !Uri.TryCreate(uri, UriKind.Absolute, out Uri? target))
-            return;
+            return null;
 
         if (!string.Equals(target.Scheme, _baseUri.Scheme, StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(target.Host, _baseUri.Host, StringComparison.OrdinalIgnoreCase) ||
@@ -284,6 +284,8 @@ public sealed class ApiClient : IApiClient
         {
             throw new InvalidOperationException("Authenticated requests cannot target a different origin than BaseAddress.");
         }
+
+        return target;
     }
 
     private void EnsureInitialized()
